@@ -58,6 +58,11 @@ import org.photonvision.targeting.PhotonTrackedTarget;
 import swervelib.SwerveDrive;
 import swervelib.telemetry.SwerveDriveTelemetry;
 
+
+/**
+ * Example PhotonVision class to aid in the pursuit of accurate odometry. Taken from
+ * https://gitlab.com/ironclad_code/ironclad-2024/-/blob/master/src/main/java/frc/robot/vision/Vision.java?ref_type=heads
+ */
 public class Vision extends SubsystemBase
 {
 
@@ -72,7 +77,7 @@ public class Vision extends SubsystemBase
 
     // Subsystem & Limelight
     
-    private final String limelightNames = "limelight";
+    private final String limelightNames = "limelight-derof";
 
     // Pose estimation
     private double averageTagDistance = 0.0;
@@ -132,7 +137,7 @@ public class Vision extends SubsystemBase
         boolean doRejectUpdate = false;
 
         // Reject updates if robot is spinning too fast
-        if (Math.abs(swerveSubsystem.getEstimatedYawRate()) > 720) {
+        if (Math.abs(swerveSubsystem.velAng()) > 720) {
             doRejectUpdate = true;
         }
 
@@ -163,6 +168,5 @@ public class Vision extends SubsystemBase
         
     }
   }
-
 }
 

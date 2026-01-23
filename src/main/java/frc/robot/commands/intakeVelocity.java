@@ -32,6 +32,9 @@ public class intakeVelocity extends Command {
  
   @Override
   public void execute() {
+
+    /* 
+
     if (intake.rpm() < 200) {
       intake.intakeVel(200);
     } else {
@@ -39,13 +42,18 @@ public class intakeVelocity extends Command {
       intake.intakeVel(200);
       shooter.shooterMo(1);
     }
+
+    */
+
   }
 
   
   @Override
   public void end(boolean interrupted) {
+    /* 
     intake.intakeMove(0);
     shooter.shooterMo(0);
+    */
   }
 
   

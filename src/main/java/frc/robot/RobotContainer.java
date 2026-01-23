@@ -6,6 +6,8 @@ package frc.robot;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
+
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -23,11 +25,13 @@ import edu.wpi.first.wpilibj2.command.ParallelCommandGroup;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import edu.wpi.first.wpilibj2.command.WaitCommand;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
+import edu.wpi.first.wpilibj2.command.button.JoystickButton;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.commands.IntakeMove;
 import frc.robot.commands.ShootMove;
 import frc.robot.commands.auto.pruba;
+import frc.robot.commands.drivebase.driveAimAtTarget;
 import frc.robot.subsystems.Intake;
 import frc.robot.subsystems.Shooter;
 import frc.robot.subsystems.SwerveSubsystem;
@@ -208,28 +212,29 @@ public class RobotContainer
     } else
     {
       driverXbox.a().onTrue((Commands.runOnce(drivebase::zeroGyro)));
-      driverXbox.x().onTrue(Commands.runOnce(drivebase::addFakeVisionReading));
       driverXbox.start().whileTrue(Commands.none());
       driverXbox.back().whileTrue(Commands.none());
       driverXbox.leftBumper().whileTrue(Commands.runOnce(drivebase::lock, drivebase).repeatedly());
       driverXbox.rightBumper().onTrue(Commands.none());
     }
 
+
+     
+    driverXbox.x().whileTrue(new driveAimAtTarget(drivebase, ()->MathUtil.applyDeadband(-driverXbox.getLeftY(), 0.05), 
+                                                                    ()->MathUtil.applyDeadband(-driverXbox.getLeftX(), 0.05))); 
+    
+
     driverXbox.x().whileTrue(new ParallelCommandGroup(
-      new ShootMove(shooter, false),
-      new WaitCommand(1),
+      new ShootMove(shooter),
       new IntakeMove(intake, false)
     ));
 
     driverXbox.y().whileTrue(new ParallelCommandGroup(
-      new ShootMove(shooter, false),
-      new WaitCommand(1),
+      new ShootMove(shooter),
       new IntakeMove(intake, true)
     ));
 
-    subsystemController.b().whileTrue(new SequentialCommandGroup(
-      new ShootMove(shooter, false)
-    ));
+    subsystemController.b().whileTrue(new ShootMove(shooter));
 
     subsystemController.x().whileTrue(new SequentialCommandGroup(
       new IntakeMove(intake, true)
@@ -237,6 +242,7 @@ public class RobotContainer
 
     subsystemController.y().whileTrue(new SequentialCommandGroup( 
       new IntakeMove(intake, false)
+
     ));
   }
 

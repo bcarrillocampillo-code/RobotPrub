@@ -17,6 +17,8 @@ import com.pathplanner.lib.path.PathPlannerPath;
 import com.pathplanner.lib.util.DriveFeedforwards;
 import com.pathplanner.lib.util.swerve.SwerveSetpoint;
 import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
+import com.studica.frc.AHRS;
+
 import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -25,6 +27,9 @@ import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.trajectory.Trajectory;
 import edu.wpi.first.math.util.Units;
+import edu.wpi.first.networktables.NetworkTable;
+import edu.wpi.first.networktables.NetworkTableEntry;
+import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -59,15 +64,10 @@ public class SwerveSubsystem extends SubsystemBase
    */
   private final SwerveDrive swerveDrive;
   
-  /**
-   * Enable vision odometry updates while driving.
-   */
-  private final boolean     visionDriveTest = false;
+  
  
-  /**
-   * PhotonVision class to keep an accurate odometry.
-   */
-  private       Vision      vision;
+
+  public AHRS navx;
 
   private Pose2d placeHolderPose = new Pose2d();
 
@@ -77,6 +77,10 @@ public class SwerveSubsystem extends SubsystemBase
 
   double p, i, d;
   double errorp, errord;
+
+  NetworkTableEntry v_limeLightX;
+  NetworkTableEntry v_limeLightValidTarget;
+  NetworkTableEntry v_limeLightTargetID;
 
   /**
    * Initialize {@link SwerveDrive} with the directory provided.
@@ -93,8 +97,8 @@ public class SwerveSubsystem extends SubsystemBase
     try
     {
       swerveDrive = new SwerveParser(directory).createSwerveDrive(Constants.MAX_SPEED,
-                                                                  new Pose2d(new Translation2d(Meter.of(10),
-                                                                                               Meter.of(4)),
+                                                                  new Pose2d(new Translation2d(Meter.of(0),
+                                                                                               Meter.of(0)),
                                                                              Rotation2d.fromDegrees(0)));
       // Alternative method if you don't want to supply the conversion factor via JSON files.
       // swerveDrive = new SwerveParser(directory).createSwerveDrive(maximumSpeed, angleConversionFactor, driveConversionFactor);
@@ -110,13 +114,15 @@ public class SwerveSubsystem extends SubsystemBase
     swerveDrive.setModuleEncoderAutoSynchronize(false,
                                                 1); // Enable if you want to resynchronize your absolute encoders and motor encoders periodically when they are not moving.
     // swerveDrive.pushOffsetsToEncoders(); // Set the absolute encoder to be used over the internal encoder and push the offsets onto it. Throws warning if not possible
-    if (visionDriveTest)
-    {
-      
-      // Stop the odometry thread if we are using vision that way we can synchronize updates better.
-      swerveDrive.stopOdometryThread();
-    }
+    
     setupPathPlanner();
+
+    NetworkTable limeLightTable = NetworkTableInstance.getDefault().getTable("limelight");
+    v_limeLightX = limeLightTable.getEntry("tx");
+    v_limeLightValidTarget = limeLightTable.getEntry("tv");
+    v_limeLightTargetID = limeLightTable.getEntry("priorityid");
+
+    navx = (AHRS) swerveDrive.getGyro().getIMU();
   }
 
   /**
@@ -142,28 +148,29 @@ public class SwerveSubsystem extends SubsystemBase
   @Override
   public void periodic()
   {
-    // When vision is enabled we must manually update odometry in SwerveDrive
-    if (visionDriveTest)
-    {
-      swerveDrive.updateOdometry();
-      
-    }
+    swerveDrive.updateOdometry();   
+    robotYawRate(); 
     SmartDashboard.putNumber("pose x ", swerveDrive.getPose().getX());
     SmartDashboard.putNumber("pose Y ", swerveDrive.getPose().getY());
+    SmartDashboard.putNumber("velocidad angular 1 ", velAng());
+    SmartDashboard.putNumber("velocidad angular 2", getEstimatedYawRate());
 
-    errorp = p;
-    errord = d;
-
-    p = SmartDashboard.getNumber("P", 1.15); 
-    i = SmartDashboard.getNumber("i", 0);
-    d = SmartDashboard.getNumber("d", 2.5);
-
-    SmartDashboard.putNumber("debug p", errorp-p);
-    SmartDashboard.putNumber("debug d", errord-d);
-
-
-    
   }
+
+  public SwerveDrive getSwerve(){
+    return swerveDrive;
+  }
+  //Limelight
+  public double getVisionAngle(){
+    return v_limeLightX.getDouble(0.0);
+  }
+  public boolean isValidVisionTarget(){
+    return (v_limeLightValidTarget.getDouble(0.0) != 0); 
+  }
+  public void setVisionTargetID(int id){
+    v_limeLightTargetID.setInteger(id);
+  }
+
 
   public void filterOutOfFieldData(){
     Pose2d currentPosition = this.getPose();
@@ -206,6 +213,10 @@ public class SwerveSubsystem extends SubsystemBase
     previousYaw = yaw;
     previousTime = time;
 
+  }
+
+  public double velAng () {
+    return navx.getRate();
   }
 
   public double getEstimatedYawRate() {
@@ -758,14 +769,6 @@ public class SwerveSubsystem extends SubsystemBase
   public Rotation2d getPitch()
   {
     return swerveDrive.getPitch();
-  }
-
-  /**
-   * Add a fake vision reading for testing purposes.
-   */
-  public void addFakeVisionReading()
-  {
-    swerveDrive.addVisionMeasurement(new Pose2d(3, 3, Rotation2d.fromDegrees(65)), Timer.getFPGATimestamp());
   }
 
   /**

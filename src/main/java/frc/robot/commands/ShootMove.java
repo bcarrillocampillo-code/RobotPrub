@@ -11,11 +11,9 @@ import frc.robot.subsystems.Shooter;
 public class ShootMove extends Command {
   
   Shooter shooter;
-  boolean shotRev;
 
-  public ShootMove(Shooter shooter, boolean shotRev) {
+  public ShootMove(Shooter shooter) {
     this.shooter = shooter;
-    this.shotRev = shotRev;
     
 
     addRequirements(shooter);
@@ -28,12 +26,7 @@ public class ShootMove extends Command {
   
   @Override
   public void execute() {
-
-    if (shotRev == false) {
-      shooter.shooterMo(-0.8);
-    } else {
-      shooter.shooterMo(0.8);
-    }
+    shooter.shooterMo(-0.8);
   }
 
   

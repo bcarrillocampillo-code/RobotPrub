@@ -13,17 +13,21 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class Shooter extends SubsystemBase {
  
-  SparkMax shootMo = new SparkMax(15, MotorType.kBrushed);
+  SparkMax shootMo = new SparkMax(15, MotorType.kBrushed);        // objetos o variables 
   SparkMaxConfig configSho = new SparkMaxConfig();
 
   /** Creates a new Intake. */
-  public Shooter() {
+  public Shooter() {                     //constructor 
+
+
+
     configSho
-    .inverted(false)
-    .idleMode(IdleMode.kBrake)
-    .smartCurrentLimit(60);
+    .inverted(false)          //invertido 
+    .idleMode(IdleMode.kBrake)          //freno 
+    .smartCurrentLimit(60);  // 1 - 60
 
     shootMo.configure(configSho, null, null);
+     
   }
 
   @Override
